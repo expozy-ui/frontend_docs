@@ -1,0 +1,50 @@
+<!--
+  Подготвен код за Pigeon Express — НЕ е качен в магазина.
+  Качва се наведнъж, когато бекендът е готов с Задача 1 от ../backend_requests.md и договорът е потвърден.
+
+  Стъпки при пускане:
+  1. Копирай pigeon.js в nojovete/components/static/pigeon.js
+  2. В nojovete/static/pages/bg/checkout.html, най-горе, след <div apiData="Econt.get_sameday"></div>, добави:
+       <div apiData="Pigeon.get_pigeon"></div>
+  3. В същия файл, в блока x-data="{courier: 'econt' }", след радио бутона „SameDay“ и преди
+     <template x-if="courier == 'sameday'">, добави кода по-долу.
+  4. Страницата „Доставка и плащане“ (dostavka-i-plashtane.html): добави Pigeon Express в текста.
+  5. Тествай реална поръчка до офис и до автомат.
+-->
+
+<!-- Pigeon Express: показва се само ако API-то върне офиси (route=pigeon) -->
+<template x-if="data.pigeon_offices &amp;&amp; data.pigeon_offices.length > 0">
+    <div class="flex items-center my-2">
+        <input @click="courier = 'pigeon'" type="radio" name="courier" value="pigeon" class="w-4 h-4 text-sky-700 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-sky-700 dark:ring-offset-gray-800  dark:bg-gray-700 dark:border-gray-600">
+        <label for="" class="ml-2 text-sm font-medium text-gray-900 dark:text-gray-300">Pigeon Express</label>
+    </div>
+</template>
+
+<template x-if="courier == 'pigeon'">
+
+    <div x-show="courier == 'pigeon' " class="my-3 relative" @click.outside="open = false" x-data="{text: '', officeId : 0, open:false, selectedOffice: '' }">
+        <input type="hidden" name="addressPigeonOfis" :value="officeId">
+
+        <div class="">
+            <div class="">
+                <template x-if="open">
+                    <input type="text" name="" x-model="text" :value="text" placeholder="изберете офис или автомат" class="block border border-gray-300 text-gray-900 text-base rounded-lg block w-full p-3.5 appearance-none  focus:outline-none focus:ring-0 focus:border-sky-700 peer">
+                </template>
+                <template x-if="!open">
+                    <div class="relative">
+                        <input type="text" :value="selectedOffice" @click="open =! open" placeholder="" class="block border border-gray-300 text-gray-900 text-base rounded-lg block w-full p-3.5 appearance-none  focus:outline-none focus:ring-0 focus:border-sky-700 peer">
+                        <label for="" class="absolute text-sm text-gray-500  duration-300 transform -translate-y-3 scale-75 top-3 z-10 origin-[0] left-2.5 peer-focus:text-sky-700  peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-3">Офис или автомат на Pigeon Express </label>
+                    </div>
+                </template>
+            </div>
+
+            <template x-if="open">
+                <div class="bg-white min-h-[50px] max-h-[200px] overflow-y-scroll drop-shadow  divide-y divide">
+                    <template x-for="office in data.pigeon_offices">
+                        <div x-show="office.address.toLowerCase().includes(text.toLowerCase())" @click="officeId = office.id; selectedOffice = office.address; open = false" class="px-2 py-1 cursor-pointer hover:bg-sky-900 hover:text-white" x-text="(office.is_automat == 1 ? 'Автомат: ' : '') + office.address"></div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+</template>
