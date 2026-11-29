@@ -249,6 +249,11 @@ JavaScript низове (`x-text`, валидации, тостове, етик�
    админа (404, dashboard, payment, secure-payments, seller-guide, subscriptions,
    watchlist) и тези без българско SEO (specification, edit-specification,
    warranty) нямат английско SEO — попълват се от админа, ако трябва.
+   **Нова страница (29.11.2026): `software-updates`** (id 129, „Софтуерни
+   актуализации и поддръжка“ / „Software updates and support“) — записът, `title`,
+   `seo_title` и `seo_description` са въведени на bg и en. Фронтът трябва да направи
+   `static/pages/bg/software-updates.html` и `static/pages/en/software-updates.html`
+   (текстът, връзките от safeimport / warranty / faq и футъра са за фронта).
 5. **Организация (`GET /organization`)** — само `description` и `alternate_names` са
    по език; адресът, градът и юридическото име са общи за всички езици и остават
    на български. Английското описание е въведено („Official importer of cars from China“).
