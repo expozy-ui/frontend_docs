@@ -731,7 +731,8 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 > (например при всяка промяна на полето) — само при изрично натискане.
 
 **`POST /cars_auctions_images_from_url`** 🔒 (само продавачът на обявата) — копира избраните снимки в обявата.
-Слагат се след вече качените. Всяка снимка се тегли и обработва няколко секунди — **пращайте на порции по 5**.
+Слагат се след вече качените. Всяка снимка се тегли и обработва около 6 секунди — **пращайте на порции по 5**
+(порция от 5 е около 30 s).
 
 | Параметър | Тип | Описание |
 |---|---|---|
@@ -747,7 +748,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 ```json
 {
   "status": 1,
-  "objs": [ { "id": 901, "object_id": 123, "filename": "autohomecar__ChtpWGsCsEKAd2kHAANka1cxpqM778.jpg", "type": "exterior", "sort_order": 16, "url": "…" } ],
+  "objs": [ { "id": 901, "object_id": 123, "filename": "autohomecar__ChtpWGsCsEKAd2kHAANka1cxpqM778.webp", "type": "exterior", "sort_order": 16, "url": "https://r2.expozy.com/autochinabg/cars/auctions/123/autohomecar__ChtpWGsCsEKAd2kHAANka1cxpqM778.webp" } ],
   "failed": [ "https://erscglobal2.autoimg.cn/escimg/…" ]
 }
 ```
