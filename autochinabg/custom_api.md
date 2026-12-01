@@ -748,7 +748,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 ```json
 {
   "status": 1,
-  "objs": [ { "id": 901, "object_id": 123, "filename": "autohomecar__ChtpWGsCsEKAd2kHAANka1cxpqM778.webp", "type": "exterior", "sort_order": 16, "url": "https://r2.expozy.com/autochinabg/cars/auctions/123/autohomecar__ChtpWGsCsEKAd2kHAANka1cxpqM778.webp" } ],
+  "objs": [ { "id": 901, "object_id": 123, "filename": "123-oKOCpF2qgY6ufTDTJQEz.webp", "type": "exterior", "sort_order": 16, "url": "https://r2.expozy.com/autochinabg/cars/auctions/123/123-oKOCpF2qgY6ufTDTJQEz.webp" } ],
   "failed": [ "https://erscglobal2.autoimg.cn/escimg/…" ]
 }
 ```
