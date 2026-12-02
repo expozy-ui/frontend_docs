@@ -4,8 +4,11 @@
 > [`../payments-borica.md`](../payments-borica.md) — **прочети го първо**.
 > Тук са само конкретните стъпки за kokoauto.
 >
-> **Статус:** бекендът е в дев ядрото, още не е тестван с тестов терминал
-> на БОРИКА (чакаме данните от банката). Фронтът може да се подготви сега.
+> **Статус (2026-12-02):** бекендът е в дев ядрото и endpoint-ите отговарят
+> (`borica` и `borica_callback` връщат описаните грешки). Още не е тестван с
+> тестов терминал на БОРИКА — чакаме данните от банката. Дотогава `borica?link=`
+> за реална поръчка връща `BORICA ... not configured`/`terminal ID` грешка —
+> това е очаквано. Фронтът може да се подготви сега.
 
 Repo: `NetBeansProjects/kokoauto` → качва се в `public_html` на фронта.
 SPA: Alpine.js, страниците са в `static/pages/bg/*.html`.
@@ -89,7 +92,7 @@ $error = $res['error'] ?? '';
 
 | Среда | BACKREF |
 |---|---|
-| тест | `https://<тестов домейн на kokoauto>/payments/borica.php` ← да се потвърди |
+| тест | `https://kokoauto.studiowebdemo.com/payments/borica.php` |
 | прод | `https://<прод домейн на kokoauto>/payments/borica.php` ← да се потвърди |
 
 ### 5. Страница за успех — `ordersummary`
