@@ -279,3 +279,26 @@ exit;
 3. „Назад" от страницата на БОРИКА → `ordererror` без грешка в конзолата.
 4. Повторно отваряне на `/gateway/payment/<hash>` за платена поръчка → съобщение, не нова форма.
 5. `1234.56` с VISA → текстът на `cardholder_info` се вижда.
+
+---
+
+## 8. Дефолтният фронтенд (`ecommerce`) — какво вече е направено
+
+Официалният Alpine фронтенд (repo `ecommerce`) носи всичко от т.2 в кода си.
+Нов проект от него има нужда само от страниците в редактора и BACKREF адреса.
+
+| Какво | Къде | Бележка |
+|---|---|---|
+| Rewrite `^gateway/payment/([A-Za-z0-9]+)/?$ → payments/gateway.php?link=$1` | `.htaccess` | до другите PHP маршрути, преди езиковото правило |
+| `payments/gateway.php` | git | `Api::cache(false)`, `echo $res['html']`; при грешка самостоятелна страница на bg/en; „already paid" → `ordersummary?order_id=` |
+| `payments/borica.php` (BACKREF) | git | кодът от т.5, без промени |
+| Пренасочване след поръчка | `components/core/api/api.js` | `ApiClass.request()` прави `location.href = json.redirect` за всеки отговор с `redirect` — **нищо не се пише в checkout-а**. `Shop.post_orders` връща веднага при `redirect`, за да не навигира SPA-то към `ordersummary` паралелно. |
+| DDoS проверката | `core/autoload.php` | `payments/*.php` дефинират `SKIP_DDOS_CHECK` преди autoload — POST-ът от банката не може да мине JS challenge |
+| `ordersummary` / `ordererror` | редактора (`static/pages/{lang}/`) | кутия с `data.pageUrl.cardholder_info` през `x-text`; `ordererror` трябва да съществува като **страница в админа** (slug), иначе 404 |
+| AI версия | `ai_version/config.php` | `ordererror` в `noindex` |
+
+Език в `gateway.php`: `?lang=` от `redirect`-а на ядрото, ако го има, иначе езикът
+по подразбиране на сайта. Препоръка към ядрото: `redirect` да носи `?lang=<език на
+поръчката>`.
+
+BACKREF за ecommerce (тест): `https://ecommerce.myexpozy.com/payments/borica.php`
