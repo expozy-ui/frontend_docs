@@ -238,8 +238,8 @@ https://myhostportal.com/en/guest#182-0919988beb23a6263520d5560a92b35b
 https://myhostportal.com/ical/<код>.ics
 ```
 
-Фронтът взима `<код>` от адреса, вика endpoint-а със своя `saas_key` и връща отговора без промяна:
-същия код на отговора, същото тяло и `Content-Type: text/calendar; charset=utf-8`.
+Фронтът (`pages/ical.php`) взима `<код>` от адреса, вика endpoint-а със своя `saas_key` и връща същия код на
+отговора и същото тяло: `text/calendar; charset=utf-8` при 200, `application/json` при 400 и 404.
 
 - Кодът е `^[0-9a-z]{1,8}-[0-9a-f]{32}$`. Друг вид код - направо 404, без заявка към ядрото.
 - Приемат се GET и HEAD. Отговорът не се кешира (`Cache-Control: no-store`).
