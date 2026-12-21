@@ -5,6 +5,10 @@
 
 Базов адрес (дев ядро): `https://devcore.myexpozy.com/api/`
 
+**Отворени заявки (от 2026-12-21).** От ядрените заявки сайтът ползва само GET. От POST са отворени
+само описаните тук и `token_verify`; `login`, `users`, `forgot_password` и другите ядрени POST, както и всички
+PUT и DELETE, връщат 400 `This method is not supported`. Ако за страница трябва друга, се иска от бекенда.
+
 ---
 
 ## POST /hostportal_channex_webhook
