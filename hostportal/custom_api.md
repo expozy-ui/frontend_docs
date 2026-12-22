@@ -128,7 +128,7 @@ https://myhostportal.com/en/guest#182-0919988beb23a6263520d5560a92b35b
 | `stay.nights` | int | брой нощувки |
 | `stay.guests`, `children` | int | възрастни и деца |
 | `stay.hour_in` | string | уговорен час на идване, свободен текст; без уговорен е часът за настаняване на Обекта (от 2026-12-21), напр. `15:00` |
-| `stay.hour_out` | string | уговорен час на тръгване, свободен текст; обикновено е празен |
+| `stay.hour_out` | string | уговорен час на тръгване, свободен текст; без уговорен е часът за напускане на Обекта (от 2026-12-22), напр. `12:00` |
 | `cards` | array | по един ред за всеки човек, с децата |
 | `cards[].num` | int | номерът на картата — праща се при записа. Не винаги са поред |
 | `cards[].filled` | int | `1` — попълнена |
@@ -158,7 +158,7 @@ https://myhostportal.com/en/guest#182-0919988beb23a6263520d5560a92b35b
     "latitude": 41.8862, "longitude": 23.4671, "map_url": "https://maps.app.goo.gl/…",
     "phone": "+359 888 123 456", "email": "info@example.com", "image": "https://…/1.jpg"
   },
-  "stay": { "date_start": "2027-01-01", "date_end": "2027-01-03", "nights": 2, "guests": 2, "children": 1, "hour_in": "15:00", "hour_out": "" },
+  "stay": { "date_start": "2027-01-01", "date_end": "2027-01-03", "nights": 2, "guests": 2, "children": 1, "hour_in": "15:00", "hour_out": "12:00" },
   "cards": [
     { "num": 1, "filled": 1, "name": "Иван П.", "can_edit": 1, "missing": ["document_date", "personal_number"] },
     { "num": 2, "filled": 0, "name": "", "can_edit": 1, "missing": [] },
