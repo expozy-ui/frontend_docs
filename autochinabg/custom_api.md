@@ -898,6 +898,29 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 Докато поръчката е в статус 7, нова резервация, покупка или лизинг по обявата се отказва
 (`_BC_ERR_RESERVATION_NOT_AVAILABLE` / `_BC_ERR_LEASING_NOT_AVAILABLE`) — напр. от отворена стара страница.
 
+### `POST /my_cars_requests_offline_buyer` 🔒 (продавач)
+
+Данни на купувача към своя офлайн поръчка — за договора за продажба. Договорът се печата от фронта, бекендът само пази данните.
+
+| Параметър | Тип | Задължителен | Описание |
+|---|---|---|---|
+| `request_id` | int | да | своя заявка с `type = offline` |
+| `names`, `phone`, `email` | string | не | купувачът |
+| `company_name`, `company_eik`, `company_address`, `company_rep` | string | не | фирма купувач |
+| `vin` | string | не | |
+| `mileage_note` | string | не | |
+
+Сменят се само подадените полета, празен низ изчиства полето. Форматът на ЕИК, VIN и имейл не се проверява, само дължината — до 255 символа на поле.
+Може при всеки статус на поръчката (7 и 4).
+
+Отговор: `{ status: 1, msg, obj: CarsRequest }` — данните са в `obj.offline_buyer`.
+
+| Грешка | Кога | Текст (bg) |
+|---|---|---|
+| `_BC_ERR_REQUEST_NO_ACCESS` | чужда или несъществуваща заявка | „Нямате достъп до тази заявка.“ |
+| `_BC_ERR_REQUEST_NOT_OFFLINE` | онлайн заявка | „Данни за купувач се въвеждат само към продажба извън сайта.“ |
+| `_BC_ERR_OFFLINE_BUYER_TOO_LONG` | поле над 255 символа | „Всяко поле за купувача може да е до 255 символа.“ |
+
 ### `GET /my_cars_requests` 🔒
 
 Заявките на логнатия — като клиент **и** като продавач. Масив от [CarsRequest](#156-заявка), подреден по `id` DESC. `admin_notes` винаги е `""`.
@@ -1361,6 +1384,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | `admin_notes` | string | винаги `""` към фронта |
 | `archived` | bool | архивирана от продавача |
 | `hid_auction` | bool | само `offline`: обявата е скрита от тази поръчка и ще се върне на сайта при отказ |
+| `offline_buyer` | object / null | само `offline`: купувачът за договора — `{ names, phone, email, company_name, company_eik, company_address, company_rep, vin, mileage_note }`, всички string; `null`, докато няма записани данни, и при онлайн заявка |
 | `date_created`, `date_paid` | string / null | |
 | `status` | `{ id, title, color }` | |
 | `auction` | CarsAuction | |
