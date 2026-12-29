@@ -414,6 +414,11 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 
 - **Продавач** → неговите обяви, масив от [CarsAuction](#154-обява) (всички статуси; с `vin`, `hidden`, `reserved`, `admin_notes`).
 - `?id=` → една негова обява (грешка `_BC_ERR_AUCTION_NO_ACCESS` за чужда).
+- Само тук обявите имат попълнени и:
+  - `active_requests` (int) — брой онлайн заявки по обявата в статус 0, 1, 2 или 6 (без офлайн поръчките);
+  - `offline_request_id` (int) — id на офлайн поръчката в статус 7, `0` ако няма (виж [`POST /my_cars_requests_offline`](#post-my_cars_requests_offline--продавач)).
+
+  В другите отговори с `CarsAuction` (`obj`, `auction` в заявка) двете полета винаги са `0` и не се ползват.
 - **Клиент** → обявите, по които е наддавал (бид, pre-bid, buy now) — `CarsAuctionFrontend[]`.
 
 ### `POST /cars_auctions` 🔒 — създаване / редакция (чернова)
@@ -493,6 +498,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 |---|---|---|---|
 | `POST /my_cars_auctions_reserved` | `auction_id`, `reserved` (0/1, задълж.) | маркер „резервирана"; обявата остава активна | `{ status: 1, msg, obj }` |
 | `POST /my_cars_auctions_hidden` | `auction_id`, `hidden` (0/1, задълж.) | сваля/връща обявата от сайта; статусът не се пипа | `{ status: 1, msg, obj }` |
+| `POST /my_cars_requests_offline` | `auction_id` | „Продадена другаде" — офлайн поръчка + скрива обявата (виж т.8) | `{ status: 1, msg, obj: CarsRequest }` |
 | `POST /my_cars_auctions_bump` | `auction_id` | вдига обявата напред в каталога (обновява `date_updated`) | `{ status: 1, msg, obj, date_updated }` |
 | `POST /my_cars_auctions_transfer` | `auction_id`, `seller_id` (= user_id на търговеца) | прехвърля обявата на друг активен търговец. Сделките/заявките/огледите остават при стария. Обява със заявка не се мести. Подписът се трие. | `{ status: 1, msg, obj }` |
 | `POST /cars_auctions_republish` | `auction_id` | копие на своя обява (без бидове, сделки, дати); резервационна → Активен за 30 дни, аукцион → Очаква одобрение | `{ status: 1, auction_id }` — id на новото копие |
@@ -806,13 +812,14 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 
 ## 8. Заявки — резервация, покупка, лизинг
 
-Една заявка (`CarsRequest`) с три типа:
+Една заявка (`CarsRequest`) с четири типа:
 
 | `type` | Действие | Дължимо (`amount`) |
 |---|---|---|
 | `reservation` | „Резервирай" — кола в Китай / на път | такса 10% от цената |
 | `purchase` | „Купи сега" — кола в БГ | цялата цена |
 | `leasing` | кандидатстване за лизинг | 0 |
+| `offline` | „Продадена другаде" — продавачът отбелязва продажба по друг канал; без клиент и без плащания | цената (само за справка, `due_amount` = 0) |
 
 Статуси на заявка:
 
@@ -825,6 +832,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | 4 | Отказана | |
 | 5 | Анулирана | от клиента |
 | 6 | Одобрена | само лизинг |
+| 7 | Продадена извън сайта / Sold off-site | само `offline`; краен статус като 3 |
 
 Плащанията са **по банка** — въвежда ги продавачът (или админът). Първото плащане / одобрение сваля обявата (Завършил).
 
@@ -860,6 +868,33 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 Отговор: `{ status: 1, obj: CarsRequest }`. Грешки: `_BC_ERR_LEASING_FIELD_REQUIRED`, `_BC_ERR_LEASING_EMAIL_INVALID`,
 `_BC_ERR_LEASING_NOT_AVAILABLE` + грешките на калкулатора.
 
+### `POST /my_cars_requests_offline` 🔒 (продавач)
+
+„Продадена другаде": колата е продадена по друг канал (шоурум, mobile.bg…). Създава поръчка `type = offline` направо в
+статус 7 и скрива обявата от сайта (`hidden = 1`; статусът на обявата не се пипа).
+
+| Параметър | Тип | Задължителен | Описание |
+|---|---|---|---|
+| `auction_id` | int | да | своя обява |
+
+В поръчката: `user_id = 0`; `names`, `email`, `phone`, `city`, `note`, `payment_method` са `""`; `total_price` = `amount` =
+цената на обявата към момента; `due_amount` = 0; `payments` = `[]`.
+
+Отговор: `{ status: 1, msg, obj: CarsRequest }`.
+
+| Грешка | Кога | Текст (bg) |
+|---|---|---|
+| `_BC_ERR_AUCTION_NOT_FOUND` | няма такава обява | „Аукционът не е намерен.“ |
+| `_BC_ERR_AUCTION_NO_ACCESS` | чужда обява | „Нямате достъп до тази обява.“ |
+| `_BC_ERR_OFFLINE_AUCTION_NOT_ALLOWED` | обявата е чернова (0) или приключена (7) | „Чернова или приключена обява не може да се отбележи като продадена извън сайта.“ |
+| `_BC_ERR_OFFLINE_HAS_ACTIVE_REQUEST` | по обявата има онлайн заявка в статус 0, 1, 2 или 6 | „По обявата има активна заявка. Първо я приключете или откажете.“ |
+| `_BC_ERR_OFFLINE_EXISTS` | вече има офлайн поръчка в статус 7 | „Обявата вече е отбелязана като продадена извън сайта.“ |
+
+Имената на грешките са на константите в бекенда — в отговора идва само текстът (`error`) на езика на заявката.
+
+Докато поръчката е в статус 7, нова резервация, покупка или лизинг по обявата се отказва
+(`_BC_ERR_RESERVATION_NOT_AVAILABLE` / `_BC_ERR_LEASING_NOT_AVAILABLE`) — напр. от отворена стара страница.
+
 ### `GET /my_cars_requests` 🔒
 
 Заявките на логнатия — като клиент **и** като продавач. Масив от [CarsRequest](#156-заявка), подреден по `id` DESC. `admin_notes` винаги е `""`.
@@ -869,6 +904,8 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | `type` | string | `reservation` / `purchase` / `leasing` — филтрира **само** частта „като клиент" |
 | `archived` | 1 | само архивираните (като продавач) — виж [архив](#архив) |
 
+Офлайн поръчките (`type = offline`) излизат в частта „като продавач" (в `GET /my_cars_reservations` ги няма).
+
 Съвместимост (стари): `GET /my_cars_reservations` (резервации + покупки), `GET /my_cars_leasing_applications` (лизинг като клиент).
 
 ### `POST /my_cars_requests_status` 🔒 (продавач)
@@ -876,7 +913,13 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | Параметър | Тип | Задължителен | Описание |
 |---|---|---|---|
 | `request_id` | int | да | своя заявка |
-| `status_id` | int | да | всеки валиден статус (0 е валидна стойност) |
+| `status_id` | int | да | онлайн заявка — всеки статус от 0 до 6 (0 е валидна стойност); офлайн поръчка — само 7 и 4 |
+
+**Офлайн поръчка** (`type = offline`):
+
+- 7 → 4 („Отказана") — обявата се връща на сайта (`hidden = 0`), ако я е скрила поръчката. Ако е била скрита още преди нея, остава скрита.
+- 4 → 7 — обявата се скрива отново. Важат същите проверки и грешки като при `POST /my_cars_requests_offline`.
+- друг статус → `_BC_ERR_REQUEST_STATUS_NOT_ALLOWED`. Същата грешка идва и за 7 при онлайн заявка.
 
 Отказан лизинг праща мейл на кандидата. Грешки: `_BC_ERR_REQUEST_NO_ACCESS`, `_BC_ERR_REQUEST_STATUS_NOT_ALLOWED`, `_BC_ERR_REQUEST_STATUS_REQUIRED`.
 
@@ -890,7 +933,7 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | `amount` | float | да | > 0 |
 | `payment_date` | string | не | `Y-m-d`, по подразбиране днес |
 
-Отговор: `{ status: 1, obj: CarsRequestPayment }`. Грешки: `_BC_ERR_REQUEST_NO_ACCESS`, `_BC_ERR_PAYMENT_NOT_ALLOWED` (лизинг), `_BC_ERR_PAYMENT_AMOUNT_INVALID`.
+Отговор: `{ status: 1, obj: CarsRequestPayment }`. Грешки: `_BC_ERR_REQUEST_NO_ACCESS`, `_BC_ERR_PAYMENT_NOT_ALLOWED` (лизинг и офлайн поръчка), `_BC_ERR_PAYMENT_AMOUNT_INVALID`.
 
 ### `DELETE /my_cars_requests_payments/<id>` 🔒 (продавач)
 
@@ -1246,7 +1289,8 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 Полетата на Frontend без изчислените (`reservation_fee*`, `can_*`, `date_end_label`, `vin_masked`, `admin_note`), плюс:
 `parent_auction_id` int, `hidden` bool, `reserve_price` float, `auto_renew_count` int, `admin_notes` string,
 `forced_winner_id` int, `vin` string, `ending_soon_notified` bool, `extensions_count` int, `prebids_count` int,
-`date_updated` string, `seller_signature` Image (+ `user_id`).
+`date_updated` string, `seller_signature` Image (+ `user_id`),
+`active_requests` int, `offline_request_id` int (попълнени само в `GET /my_cars_auctions` — виж т.7).
 
 **CarsInfo** (`car_info`)
 
@@ -1297,9 +1341,9 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | Поле | Тип | Описание |
 |---|---|---|
 | `id` | int | |
-| `type` | string | `reservation` / `purchase` / `leasing` |
+| `type` | string | `reservation` / `purchase` / `leasing` / `offline` |
 | `auction_id` | int | |
-| `user_id` | int | клиентът (0 = гост при лизинг) |
+| `user_id` | int | клиентът (0 = гост при лизинг; при `offline` винаги 0) |
 | `seller_id` | int | |
 | `names`, `email`, `phone`, `city`, `note` | string | |
 | `total_price` | float | цената към момента |
@@ -1313,11 +1357,12 @@ POST/DELETE тялото е `application/x-www-form-urlencoded` или `multipar
 | `status_id` | int | виж т.8 |
 | `admin_notes` | string | винаги `""` към фронта |
 | `archived` | bool | архивирана от продавача |
+| `hid_auction` | bool | само `offline`: обявата е скрита от тази поръчка и ще се върне на сайта при отказ |
 | `date_created`, `date_paid` | string / null | |
 | `status` | `{ id, title, color }` | |
 | `auction` | CarsAuction | |
 | `payments` | `[{ id, request_id, amount, payment_date, user_id, date_created }]` | |
-| `paid_amount`, `due_amount` | float | платено / остатък |
+| `paid_amount`, `due_amount` | float | платено / остатък (при `offline` — 0 / 0) |
 
 ### 15.7. Оглед
 
